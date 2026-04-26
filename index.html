@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tailings Inspection Report</title>
+  <style>
+    :root{
+      --navy:#17324d;
+      --blue:#5d95c8;
+      --line:#d8e0e8;
+      --soft:#f4f7fa;
+      --soft2:#eef3f7;
+      --white:#ffffff;
+      --ok:#1f9d55;
+      --warn:#d94841;
+      --text:#1f2933;
+      --muted:#667085;
+      --shadow:0 14px 32px rgba(23,50,77,.10);
+      --radius:16px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Arial,"Segoe UI",sans-serif;
+      color:var(--text);
+      background:#eef2f5;
+    }
+    .page{
+      width:min(1000px,calc(100% - 28px));
+      margin:15px auto 26px;
+    }
+    .header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      background:linear-gradient(90deg,#e6f0ff,#f7fbff);
+      border:3px solid #003366;
+      border-bottom:4px solid #003366;
+      border-radius:8px 8px 0 0;
+      padding:8px 18px;
+      gap:14px;
+    }
+    .header .brand{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      flex:0 0 auto;
+    }
+    .header .brand img{
+      height:54px;
+      width:auto;
+      display:block;
+      background:transparent;
+      padding:0;
+      border-radius:0;
+    }
+    .header-center{
+      flex:1 1 auto;
+      text-align:center;
+    }
+    .header h1{
+      margin:0;
+      font-size:20px;
+      color:#003366;
+      line-height:1.4;
+      font-weight:600;
+    }
+    .panel{
+      background:var(--white);
+      border:1px solid var(--line);
+      border-radius:18px;
+      box-shadow:0 8px 22px rgba(23,50,77,.07);
+    }
+    .main{
+      margin-top:18px;
+      display:grid;
+      gap:18px;
+    }
+    .map-wrap{padding:16px}
+    .legend-trigger{
+      position:absolute;
+      left:2.5%;
+      bottom:2.8%;
+      width:31%;
+      height:14.5%;
+      background:transparent;
+      border:none;
+      cursor:pointer;
+      padding:0;
+    }
+    .toolbar{
+      display:flex;
+      justify-content:space-between;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-bottom:14px;
+    }
+    .toolbar-left{display:flex;gap:8px;flex-wrap:wrap}
+    .pill{
+      padding:8px 12px;
+      border-radius:999px;
+      border:1px solid var(--line);
+      background:#f8fafc;
+      color:var(--navy);
+      font-size:13px;
+    }
+    .btn{
+      border:none;
+      cursor:pointer;
+      border-radius:12px;
+      padding:10px 14px;
+      font-size:13px;
+      font-weight:700;
+    }
+    .btn-sub{background:#eef3f7;color:var(--navy);border:1px solid var(--line)}
+    .map-box{
+      position:relative;
+      border:1px solid var(--line);
+      border-radius:16px;
+      overflow:hidden;
+      background:#f5f7f9;
+    }
+    .map-box img{
+      width:100%;
+      display:block;
+    }
+    .zone{
+      position:absolute;
+      width:110px;
+      height:80px;
+      background:transparent;
+      border:none;
+      box-shadow:none;
+      cursor:pointer;
+      padding:0;
+      color:transparent;
+      font-size:0;
+    }
+    .zone.ok{background:transparent}
+    .zone.warn{background:transparent}
+    .sheet-preview{
+      display:grid;
+      grid-template-columns:320px 1fr;
+      gap:18px;
+      align-items:start;
+      padding:16px;
+    }
+    .sheet-preview .thumb{
+      border:1px solid var(--line);
+      border-radius:14px;
+      overflow:hidden;
+      background:#f6f8fa;
+    }
+    .sheet-preview .thumb img{
+      width:100%;
+      display:block;
+    }
+    .sheet-preview .text h3{
+      margin:0 0 8px;
+      color:var(--navy);
+      font-size:20px;
+    }
+    .sheet-preview .text p{
+      margin:0 0 12px;
+      color:var(--muted);
+      font-size:14px;
+      line-height:1.6;
+    }
+    .note{
+      padding:14px 16px;
+      border-radius:16px;
+      border:1px solid #ecd7b1;
+      background:linear-gradient(180deg,#fff8ea 0%,#fffdf8 100%);
+      color:#7c4c06;
+      font-size:14px;
+      line-height:1.6;
+    }
+    .modal{
+      position:fixed;inset:0;background:rgba(8,15,29,.65);display:none;align-items:center;justify-content:center;
+      padding:20px;z-index:50;backdrop-filter:blur(4px)
+    }
+    .modal.show{display:flex}
+    .modal-card{
+      width:min(1320px,calc(100vw - 40px));
+      max-height:calc(100vh - 28px);
+      overflow:auto;
+      background:#fff;
+      border-radius:22px;
+      box-shadow:0 24px 56px rgba(0,0,0,.28)
+    }
+    .modal-head{
+      padding:18px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:16px;
+      background:#f7fafc
+    }
+    .modal-head h3{margin:0 0 6px;color:var(--navy);font-size:24px}
+    .modal-head p{margin:0;color:var(--muted);font-size:14px;line-height:1.6}
+    .close{width:40px;height:40px;border-radius:12px;background:#fff;border:1px solid var(--line);font-size:22px;color:var(--navy);cursor:pointer}
+    .modal-body{
+      padding:24px;
+      display:grid;
+      grid-template-columns:1.15fr 1fr;
+      gap:24px
+    }
+    .box{
+      border:1px solid var(--line);
+      border-radius:16px;
+      padding:18px;
+      background:#fbfdff
+    }
+    .overview{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#f4f7f9}
+    .overview img{width:100%;display:block}
+    .marker{
+      position:absolute;width:32px;height:32px;border-radius:50%;background:rgba(23,50,77,.92);color:#fff;
+      display:grid;place-items:center;font-size:13px;font-weight:700;border:2px solid #fff
+    }
+    .gallery-stage{
+      margin-top:14px;
+      border:1px solid var(--line);
+      border-radius:14px;
+      overflow:hidden;
+      background:#f4f7f9;
+      position:relative;
+      min-height:460px
+    }
+    .gallery-stage img{
+      width:100%;
+      height:460px;
+      object-fit:cover;
+      display:block
+    }
+    .nav{
+      position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 10px;pointer-events:none
+    }
+    .nav button{
+      pointer-events:auto;width:40px;height:40px;border-radius:50%;background:rgba(23,50,77,.72);color:#fff;font-size:20px;border:none;cursor:pointer
+    }
+    .caption{
+      margin-top:10px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--muted)
+    }
+    .thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+    .thumbs img{
+      width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;border:2px solid transparent;cursor:pointer;background:#eef2f5
+    }
+    .thumbs img.active{border-color:#356da1;box-shadow:0 6px 14px rgba(53,109,161,.18)}
+    .detail-grid{display:grid;gap:14px}
+    .detail h4{margin:0 0 10px;font-size:15px;color:var(--navy)}
+    .detail ul{margin:0;padding-left:18px;font-size:14px;line-height:1.65}
+    .note-status ul{list-style:none;padding-left:0;margin:0}
+    .note-status li{position:relative;padding-left:30px;margin-bottom:10px;font-size:14px;line-height:1.65;font-weight:600}
+    .note-status li:last-child{margin-bottom:0}
+    .note-status li.good{color:#15803d}
+    .note-status li.bad{color:#dc2626}
+    .note-status li.good::before{content:'✔';position:absolute;left:0;top:0;width:20px;height:20px;border-radius:50%;background:#dcfce7;color:#15803d;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+    .note-status li.bad::before{content:'!';position:absolute;left:0;top:0;width:20px;height:20px;border-radius:50%;background:#fee2e2;color:#dc2626;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+    @media (max-width:1150px){
+      .modal-body{grid-template-columns:1fr}
+      .sheet-preview{grid-template-columns:1fr}
+    }
+    @media (max-width:980px){
+      .header{grid-template-columns:1fr}
+    }
+    @media (max-width:680px){
+      .page{width:min(100% - 14px,100%)}
+      .header h1{font-size:23px}
+      .zone{width:58px;height:58px;font-size:20px}
+      .thumbs{grid-template-columns:repeat(2,1fr)}
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <section class="header">
+      <div class="brand">
+        <img src="logo.png" alt="Энержи Ресурс ХХК" />
+      </div>
+      <div class="header-center">
+        <h1>Хаягдлын далангийн геотехникийн төлөвлөгөөт үзлэг, шалгалт — 2026.04.27</h1>
+      </div>
+    </section>
+
+    <main class="main">
+      <section class="panel map-wrap">
+        <div class="map-box">
+          <img src="plan.PNG" alt="Inspection plan">
+          <button class="zone warn" style="left:32%;top:71%;width:120px;height:90px;" onclick="openModal('zone1')" aria-label="Цэг 1"></button>
+          <button class="zone ok" style="left:67%;top:12%;width:120px;height:90px;" onclick="openModal('zone2')" aria-label="Цэг 2"></button>
+          <button class="zone ok" style="left:76%;top:54%;width:150px;height:140px;" onclick="openModal('zone3')" aria-label="Цэг 3"></button>
+          <!-- 🟨 Хяналтын хуудасны hotspot -->
+          <div class="hotspot" 
+               style="top:670px; left:1px; width:335px; height:40px; 
+                      background:rgba(0,51,102,0.9); color:#fff; 
+                      display:flex; align-items:center; justify-content:center; 
+                      border-radius:8px; font-weight:bold; font-size:15px;
+                      box-shadow:0 0 6px rgba(0,0,0,0.3); cursor:pointer; position:absolute;"
+               onclick="openModal('sheet')">
+            📋 Үзлэгийн хуудас нээх
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal" id="sheet">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h3>Хаягдлын далангийн үзлэгийн хуудас</h3>
+          <p></p>
+        </div>
+        <button class="close" onclick="closeModal('sheet')">×</button>
+      </div>
+      <div style="padding:20px;">
+        <img src="list.png" alt="Inspection sheet" style="width:100%;display:block;border:1px solid var(--line);border-radius:14px;" />
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="zone1">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h3>Ажиглалтын цэг 1 — Хэвийн нөхцөлтэй хэсэг</h3>
+          <p></p>
+        </div>
+        <button class="close" onclick="closeModal('zone1')">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="box">
+          <div class="gallery-stage">
+            <img id="zone1-stage" src="3.1.jpg" alt="zone1">
+            <div class="nav">
+              <button onclick="prevSlide('zone1')">&#10094;</button>
+              <button onclick="nextSlide('zone1')">&#10095;</button>
+            </div>
+          </div>
+          <div class="caption">
+            <span id="zone1-caption">Фото 1 — Налуугийн гадаргуу дээрх элэгдлийн мөр.</span>
+            <span id="zone1-count">1 / 4</span>
+          </div>
+        </div>
+        <div class="detail-grid">
+          <div class="box detail">
+            <h4>Тэмдэглэл</h4>
+            <ul>
+              <li>Шинэ цууралт, тэлэлт ажиглагдаагүй.</li>
+              <li>Гадаргын усны нөлөөгүй, шүүрэлт ажиглагдаагүй.</li>
+              <li>Тогтворжилт хэвийн, хэв гажилд өртөөгүй.</li>
+            </ul>
+          </div>
+          <div class="box detail">
+            <h4>Зөвлөмж</h4>
+            <ul>
+              <li>Төлөвлөгөөт үзлэгийг хэвийн үргэлжлүүлэх.</li>
+            </ul>
+          </div>
+          <div class="box detail">
+            <h4>Үнэлгээ</h4>
+            <ul>
+              <li><strong>Төлөв:</strong> Хэвийн</li>
+              <li><strong>Шалтгаан:</strong> -</li>
+              <li><strong>Дараагийн алхам:</strong> Хяналт шалгалт</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="zone2">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h3>Ажиглалтын цэг 2 — Хэвийн нөхцөлтэй хэсэг</h3>
+          <p></p>
+        </div>
+        <button class="close" onclick="closeModal('zone2')">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="box">
+          <div class="gallery-stage">
+            <img id="zone2-stage" src="2.1.jpg" alt="zone2">
+            <div class="nav">
+              <button onclick="prevSlide('zone2')">&#10094;</button>
+              <button onclick="nextSlide('zone2')">&#10095;</button>
+            </div>
+          </div>
+          <div class="caption">
+            <span id="zone2-caption">Фото 1 — Ирмэгийн хамгаалалт хэвийн.</span>
+            <span id="zone2-count">1 / 2</span>
+          </div>
+        </div>
+        <div class="detail-grid">
+          <div class="box detail">
+            <h4>Тэмдэглэл</h4>
+            <ul>
+              <li>Шинэ цууралт, тэлэлт ажиглагдаагүй.</li>
+              <li>Гадаргын усны нөлөөгүй, шүүрэлт ажиглагдаагүй.</li>
+              <li>Тогтворжилт хэвийн, хэв гажилд өртөөгүй.</li>
+            </ul>
+          </div>
+          <div class="box detail">
+            <h4>Зөвлөмж</h4>
+            <ul>
+              <li>Төлөвлөгөөт үзлэгийг хэвийн үргэлжлүүлэх.</li>
+            </ul>
+          </div>
+          <div class="box detail">
+            <h4>Үнэлгээ</h4>
+            <ul>
+              <li><strong>Төлөв:</strong> Хэвийн</li>
+              <li><strong>Шалтгаан:</strong> - </li>
+              <li><strong>Дараагийн алхам:</strong> Хяналт шалгалт</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="zone3">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h3>Ажиглалтын цэг 3 — Хэвийн нөхцөлтэй хэсэг</h3>
+          <p></p>
+        </div>
+        <button class="close" onclick="closeModal('zone3')">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="box">
+          <div class="gallery-stage">
+            <img id="zone3-stage" src="2.2.jpg" alt="zone3">
+            <div class="nav">
+              <button onclick="prevSlide('zone3')">&#10094;</button>
+              <button onclick="nextSlide('zone3')">&#10095;</button>
+            </div>
+          </div>
+          <div class="caption">
+            <span id="zone3-caption">Фото 1 — Налуугийн профиль тогтвортой харагдаж байна.</span>
+            <span id="zone3-count">1 / 2</span>
+          </div>
+        </div>
+        <div class="detail-grid">
+          <div class="box detail">
+            <h4>Тэмдэглэл</h4>
+            <ul>
+              <li>Шинэ цууралт, тэлэлт ажиглагдаагүй.</li>
+              <li>Гадаргын усны нөлөөгүй, шүүрэлт ажиглагдаагүй.</li>
+              <li>Тогтворжилт хэвийн, хэв гажилд өртөөгүй.</li>
+            </ul>
+          </div>
+          <div class="box detail">
+            <h4>Зөвлөмж</h4>
+            <ul>
+              <li>Төлөвлөгөөт үзлэгийг хэвийн үргэлжлүүлэх.</li>
+              
+            </ul>
+          </div>
+          <div class="box detail">
+            <h4>Үнэлгээ</h4>
+            <ul>
+              <li><strong>Төлөв:</strong> Хэвийн</li>
+              <li><strong>Шалтгаан:</strong> - </li>
+              <li><strong>Дараагийн алхам:</strong> Хяналт шалгалт</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const galleries = {
+      zone1: [
+        { src: '3.2.jpg', caption: 'Фото 1' },
+        { src: '3.1.jpg', caption: 'Фото 2' }
+      ],
+      zone2: [
+        { src: '1.1.jpg', caption: 'Фото 1 ' },
+        { src: '1.2.jpg', caption: 'Фото 2 ' }
+      ],
+      zone3: [
+        { src: '2.1.jpg', caption: 'Фото 1'},
+        { src: '2.2.jpg', caption: 'Фото 2' }
+      ]
+    };
+    const currentIndex = { zone1:0, zone2:0, zone3:0 };
+    function renderThumbs(zone){
+      const wrap = document.getElementById(`${zone}-thumbs`);
+      if(!wrap) return;
+      wrap.innerHTML = '';
+      galleries[zone].forEach((item, idx) => {
+        const img = document.createElement('img');
+        img.src = item.src;
+        img.alt = `${zone}-${idx+1}`;
+        img.className = idx === currentIndex[zone] ? 'active' : '';
+        img.onclick = () => setSlide(zone, idx);
+        wrap.appendChild(img);
+      });
+    }
+    function setSlide(zone, idx){
+      currentIndex[zone] = idx;
+      const item = galleries[zone][idx];
+      document.getElementById(`${zone}-stage`).src = item.src;
+      document.getElementById(`${zone}-caption`).textContent = item.caption;
+      document.getElementById(`${zone}-count`).textContent = `${idx+1} / ${galleries[zone].length}`;
+      renderThumbs(zone);
+    }
+    function nextSlide(zone){ setSlide(zone, (currentIndex[zone]+1) % galleries[zone].length); }
+    function prevSlide(zone){ setSlide(zone, (currentIndex[zone]-1+galleries[zone].length) % galleries[zone].length); }
+    function openModal(id){ document.getElementById(id).classList.add('show'); document.body.style.overflow='hidden'; }
+    function closeModal(id){ document.getElementById(id).classList.remove('show'); document.body.style.overflow=''; }
+    window.addEventListener('keydown', e => {
+      if(e.key === 'Escape'){
+        document.querySelectorAll('.modal.show').forEach(m => m.classList.remove('show'));
+        document.body.style.overflow='';
+      }
+    });
+    Object.keys(galleries).forEach(zone => setSlide(zone,0));
+    function styleNoteSection(modalId, state){
+      const box = document.querySelector(`#${modalId} .detail-grid .detail:first-child`);
+      if(!box) return;
+      box.classList.add('note-status');
+      box.querySelectorAll('li').forEach(li => li.classList.add(state));
+    }
+    styleNoteSection('zone1','good');
+    styleNoteSection('zone2','good');
+    styleNoteSection('zone3','good');
+  </script>
+</body>
+</html>
